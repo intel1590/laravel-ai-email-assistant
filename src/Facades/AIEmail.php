@@ -4,13 +4,13 @@ namespace OmDiaries\AIEmailAssistant\Facades;
 
 use Illuminate\Support\Facades\Facade;
 
+/**
+ * @method static string generate(string $templateName, array $data = [])
+ *
+ * @see \OmDiaries\AIEmailAssistant\Services\AIEmailService
+ */
 class AIEmail extends Facade
 {
-    /**
-     * Get the registered name of the component.
-     *
-     * @return string
-     */
     protected static function getFacadeAccessor()
     {
         return 'aiemail';
