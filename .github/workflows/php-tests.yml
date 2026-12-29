@@ -53,9 +53,12 @@ jobs:
       - name: Validate composer.json
         run: composer validate --no-check-publish
 
+      - name: Set Laravel version constraint
+        run: composer require "illuminate/support:${{ matrix.laravel }}" --no-update
+
       - name: Install dependencies
         run: |
-          composer update "illuminate/support:${{ matrix.laravel }}" \
+          composer update \
             --with-all-dependencies \
             --prefer-dist \
             --no-interaction \
