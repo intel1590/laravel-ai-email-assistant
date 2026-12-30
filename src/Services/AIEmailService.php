@@ -74,7 +74,7 @@ class AIEmailService
     }
 
     /**
-     * Generate an email using a template and the configured AI provider.
+     * Generate an email using a template and configured AI provider.
      */
     public function generate(
         string $templateName,
@@ -105,15 +105,12 @@ class AIEmailService
                 $this->outputType
             );
         } catch (InvalidArgumentException $e) {
-            // Do not log user-supplied template content or placeholder data.
             Log::warning('AI email generation validation failed.', [
                 'exception' => get_class($e),
             ]);
 
             throw $e;
         } catch (Throwable $e) {
-            // Avoid logging the complete exception, which may contain
-            // provider URLs, request details, or other sensitive information.
             Log::error('AI email generation failed.', [
                 'provider' => $this->provider,
                 'exception' => get_class($e),
@@ -128,7 +125,7 @@ class AIEmailService
     }
 
     /**
-     * Replace {{variable}} placeholders in the template.
+     * Replace template placeholders safely.
      */
     protected function replacePlaceholders(
         string $content,
@@ -162,7 +159,6 @@ class AIEmailService
                 );
             }
 
-            // Escape dynamic values for HTML output.
             if ($this->outputType === 'html') {
                 $value = e($value);
             }
@@ -170,14 +166,11 @@ class AIEmailService
             $values[$key] = $value;
         }
 
-        // Callback replacement prevents special interpretation of
-        // dollar signs and backslashes in customer-provided values.
         return preg_replace_callback(
             '/{{\s*([a-zA-Z0-9_.-]+)\s*}}/',
             static function (array $matches) use ($values): string {
                 $key = $matches[1];
 
-                // Preserve unknown placeholders.
                 return array_key_exists($key, $values)
                     ? $values[$key]
                     : $matches[0];
@@ -198,7 +191,7 @@ class AIEmailService
     }
 
     /**
-     * Build the prompt sent to the AI provider.
+     * Build the AI prompt.
      */
     protected function buildPrompt(string $template): string
     {
