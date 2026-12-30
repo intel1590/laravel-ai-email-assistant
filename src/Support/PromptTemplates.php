@@ -1,8 +1,10 @@
+
 <?php
 
 namespace OmDiaries\AIEmailAssistant\Support;
 
 use InvalidArgumentException;
+use RuntimeException;
 
 class PromptTemplates
 {
@@ -27,42 +29,106 @@ class PromptTemplates
      * - Plain text templates
      * - Built-in templates
      *
-     * @param string $name
-     * @param string $tone
-     * @param string $output
-     * @return string
+     * @throws InvalidArgumentException
+     * @throws RuntimeException
      */
     public static function get(
         string $name,
         string $tone = 'friendly',
         string $output = 'plain'
     ): string {
-        $basePath = resource_path('ai-templates');
-
-        $txtPath = "{$basePath}/{$name}.txt";
-        $htmlPath = "{$basePath}/{$name}.html";
-
-        // Prefer HTML template when HTML output is requested.
-        if ($output === 'html' && file_exists($htmlPath)) {
-            return (string) file_get_contents($htmlPath);
-        }
-
-        // Fall back to the plain text template.
-        if (file_exists($txtPath)) {
-            return (string) file_get_contents($txtPath);
-        }
-
-        // Use a built-in template when available.
-        if (!isset(static::$defaults[$name])) {
+        // Only allow simple template names.
+        // Prevents directory traversal and path injection.
+        if (!preg_match('/\A[a-zA-Z0-9_-]+\z/', $name)) {
             throw new InvalidArgumentException(
-                "Email template '{$name}' not found."
+                'Invalid email template name.'
             );
         }
 
-        $template = static::$defaults[$name];
+        // Validate output format.
+        if (!in_array($output, ['plain', 'html'], true)) {
+            throw new InvalidArgumentException(
+                'Invalid email output format.'
+            );
+        }
 
-        // Provide tone and output context to the AI provider.
-        return $template
+        // Validate tone.
+        if (
+            trim($tone) === ''
+            || strlen($tone) > 50
+            || preg_match('/[\x00-\x1F\x7F]/', $tone)
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid email tone.'
+            );
+        }
+
+        $basePath = resource_path('ai-templates');
+        $realBasePath = realpath($basePath);
+
+        // Check custom templates only when the directory exists.
+        if ($realBasePath !== false && is_dir($realBasePath)) {
+            $extensions = $output === 'html'
+                ? ['html', 'txt']
+                : ['txt'];
+
+            foreach ($extensions as $extension) {
+                $templatePath = $realBasePath
+                    . DIRECTORY_SEPARATOR
+                    . $name
+                    . '.'
+                    . $extension;
+
+                $realTemplatePath = realpath($templatePath);
+
+                // Ignore missing files.
+                if ($realTemplatePath === false) {
+                    continue;
+                }
+
+                // Ensure the resolved file stays inside the template directory.
+                $allowedPrefix = $realBasePath . DIRECTORY_SEPARATOR;
+
+                if (
+                    !str_starts_with(
+                        $realTemplatePath,
+                        $allowedPrefix
+                    )
+                ) {
+                    throw new RuntimeException(
+                        'Template path is outside the allowed directory.'
+                    );
+                }
+
+                if (
+                    !is_file($realTemplatePath)
+                    || !is_readable($realTemplatePath)
+                ) {
+                    throw new RuntimeException(
+                        'Email template is not readable.'
+                    );
+                }
+
+                $content = file_get_contents($realTemplatePath);
+
+                if ($content === false) {
+                    throw new RuntimeException(
+                        'Unable to read email template.'
+                    );
+                }
+
+                return $content;
+            }
+        }
+
+        // Fall back to a built-in template.
+        if (!isset(static::$defaults[$name])) {
+            throw new InvalidArgumentException(
+                'Email template not found.'
+            );
+        }
+
+        return static::$defaults[$name]
             . "\n\n[Tone: {$tone} | Output: {$output}]";
     }
 }
