@@ -1,6 +1,6 @@
 # 🚀 Laravel AI Email Assistant
 
-AI-powered email generation for Laravel 9, 10, and 11 with support for OpenAI and Google Gemini.
+AI-powered email generation for Laravel 12 and 13 with support for OpenAI and Google Gemini.
 
 Generate professional, customizable emails using reusable templates and AI directly from your Laravel application.
 
@@ -20,8 +20,8 @@ Generate professional, customizable emails using reusable templates and AI direc
 - ✅ Placeholder replacement using `{{variable}}`
 - ✅ Centralized Laravel logging
 - ✅ Error handling
-- ✅ Laravel 9, 10, and 11 support
-- ✅ PHP 8.0+
+- ✅ Laravel 12 and 13 support
+- ✅ PHP 8.2+
 
 ---
 
@@ -68,19 +68,21 @@ openai
 gemini
 ```
 
-### OpenAI
+### OpenAI Configuration
 
 ```env
 OPENAI_API_KEY=your_openai_api_key
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-### Google Gemini
+### Google Gemini Configuration
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-1.5-flash
 ```
+
+Use a model currently supported by your provider account and API.
 
 You only need to provide the API key for the provider you intend to use.
 
@@ -146,7 +148,13 @@ $email = $service->generate('welcome', [
 ]);
 ```
 
-The package resolves the requested template, replaces its placeholders, builds an AI prompt, and sends it to the configured provider.
+The package:
+
+1. Resolves the requested email template.
+2. Replaces the template placeholders.
+3. Builds an AI prompt.
+4. Sends the prompt to the configured AI provider.
+5. Returns the generated email content.
 
 ---
 
@@ -231,7 +239,9 @@ friendly
 marketing
 ```
 
-Custom tones are also supported, for example:
+Custom tones are also supported.
+
+For example:
 
 ```env
 AI_EMAIL_TONE=professional and concise
@@ -297,7 +307,9 @@ Both providers implement the same `AIClientInterface`.
 
 ## 🧩 AI Provider Architecture
 
-Common contract:
+The package follows an adapter-based architecture using a common interface.
+
+### Common Contract
 
 ```text
 OmDiaries\AIEmailAssistant\Contracts\AIClientInterface
@@ -322,7 +334,7 @@ public function generateEmail(
 ): string;
 ```
 
-Current structure:
+### Current Structure
 
 ```text
 src/
@@ -341,7 +353,7 @@ src/
 
 ## 🔧 Generic AI Text Generation
 
-Adapters support generic text generation through the common interface:
+Adapters support generic text generation through the common interface.
 
 ```php
 $client->generate(
@@ -358,13 +370,13 @@ Provider-specific options can be passed through the `$options` array.
 
 ## 🔧 Adding a New AI Provider
 
-Implement:
+You can extend the package by implementing:
 
 ```text
 OmDiaries\AIEmailAssistant\Contracts\AIClientInterface
 ```
 
-Create an adapter:
+Create a new adapter:
 
 ```text
 src/
@@ -389,7 +401,7 @@ public function generateEmail(
 ): string;
 ```
 
-Then register the provider through the package configuration/service architecture.
+Then register the provider through the package configuration and service architecture.
 
 ---
 
@@ -406,6 +418,8 @@ GEMINI_API_KEY=your_gemini_api_key
 
 Make sure `.env` is excluded from version control.
 
+Keep your API keys private and rotate them if they are accidentally exposed.
+
 ---
 
 ## 🧪 Testing
@@ -414,6 +428,18 @@ Run the PHPUnit test suite with:
 
 ```bash
 vendor/bin/phpunit
+```
+
+Validate Composer configuration:
+
+```bash
+composer validate
+```
+
+Check dependencies for known security advisories:
+
+```bash
+composer audit
 ```
 
 ---
@@ -441,27 +467,43 @@ resources/
 
 ---
 
-## 📋  Requirements
+## 📋 Requirements
 
-- PHP `>= 8.0`
-- Laravel 9
-- Laravel 10
-- Laravel 11
-- Composer
+- PHP `^8.2`
+- Laravel 12
+- Laravel 13
+- Composer 2
 - API key for the selected AI provider
+
+### Compatibility
+
+| Component | Supported versions |
+|---|---|
+| PHP | 8.2, 8.3, 8.4 |
+| Laravel | 12, 13 |
+| AI providers | OpenAI, Google Gemini |
 
 ---
 
 ## 🤝 Contributing
 
-Pull requests are welcome.
+Contributions are welcome!
 
-For new AI providers, bug fixes, improvements, or major features, please open an issue first to discuss the proposed implementation.
+You can contribute by:
+
+- Reporting bugs
+- Suggesting new features
+- Improving existing functionality
+- Adding new AI provider adapters
+- Improving documentation
+- Submitting pull requests
+
+For major features or architectural changes, please open an issue first to discuss the proposal.
 
 ---
 
 ## 🪪 License
 
-This package is open-sourced software licensed under the MIT License.
+This package is open-source software licensed under the MIT License.
 
-© 2026 OmDiaries
+© 2026 Om Diaries
