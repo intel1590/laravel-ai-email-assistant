@@ -37,8 +37,7 @@ class PromptTemplates
         string $tone = 'friendly',
         string $output = 'plain'
     ): string {
-        // Only allow simple template names.
-        // Prevents directory traversal and path injection.
+        // Validate template name to prevent directory traversal.
         if (!preg_match('/\A[a-zA-Z0-9_-]+\z/', $name)) {
             throw new InvalidArgumentException(
                 'Invalid email template name.'
@@ -66,7 +65,7 @@ class PromptTemplates
         $basePath = resource_path('ai-templates');
         $realBasePath = realpath($basePath);
 
-        // Check custom templates only when the directory exists.
+        // Check custom templates when the directory exists.
         if ($realBasePath !== false && is_dir($realBasePath)) {
             $extensions = $output === 'html'
                 ? ['html', 'txt']
@@ -81,20 +80,21 @@ class PromptTemplates
 
                 $realTemplatePath = realpath($templatePath);
 
-                // Ignore missing files.
+                // Skip missing templates.
                 if ($realTemplatePath === false) {
                     continue;
                 }
 
                 // Ensure the resolved file stays inside the template directory.
-                $allowedPrefix = $realBasePath . DIRECTORY_SEPARATOR;
+                $allowedPrefix = rtrim(
+                    $realBasePath,
+                    DIRECTORY_SEPARATOR
+                ) . DIRECTORY_SEPARATOR;
 
-                if (
-                    !str_starts_with(
-                        $realTemplatePath,
-                        $allowedPrefix
-                    )
-                ) {
+                if (!str_starts_with(
+                    $realTemplatePath,
+                    $allowedPrefix
+                )) {
                     throw new RuntimeException(
                         'Template path is outside the allowed directory.'
                     );
