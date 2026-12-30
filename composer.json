@@ -1,14 +1,19 @@
+
 {
   "name": "omdiaries/laravel-ai-email-assistant",
-  "description": "AI-powered email generator for Laravel (9, 10, 11 compatible) supporting OpenAI and Gemini",
+  "description": "AI-powered email generator for Laravel 12 and 13, supporting OpenAI and Google Gemini",
   "keywords": [
     "laravel",
+    "php",
     "email",
     "openai",
     "gemini",
     "ai",
-    "email assistant",
-    "generator"
+    "email-assistant",
+    "email-generator",
+    "generative-ai",
+    "laravel-package",
+    "composer"
   ],
   "type": "library",
   "license": "MIT",
@@ -36,13 +41,8 @@
   "require": {
     "php": "^8.2",
     "illuminate/support": "^12.0|^13.0",
-    "guzzlehttp/guzzle": "^7.0"
+    "illuminate/http": "^12.0|^13.0"
   },
   "minimum-stability": "stable",
-  "prefer-stable": true,
-  "config": {
-    "allow-plugins": {
-      "php-http/discovery": true
-    }
-  }
+  "prefer-stable": true
 }
