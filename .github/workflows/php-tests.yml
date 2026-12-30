@@ -18,29 +18,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - php: '8.1'
-            laravel: '^9.0'
-
-          - php: '8.1'
-            laravel: '^10.0'
-
+          # Laravel 12
           - php: '8.2'
-            laravel: '^10.0'
-
-          - php: '8.2'
-            laravel: '^11.0'
-
+            laravel: '^12.0'
           - php: '8.3'
-            laravel: '^10.0'
-
-          - php: '8.3'
-            laravel: '^11.0'
-
+            laravel: '^12.0'
           - php: '8.4'
-            laravel: '^11.0'
+            laravel: '^12.0'
+
+          # Laravel 13
+          - php: '8.3'
+            laravel: '^13.0'
+          - php: '8.4'
+            laravel: '^13.0'
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v5
 
       - name: Setup PHP
@@ -49,8 +42,9 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: mbstring, curl, json
           coverage: none
+          tools: composer:v2
 
-      - name: Validate composer.json
+      - name: Validate Composer configuration
         run: composer validate --no-check-publish
 
       - name: Set Laravel version constraint
@@ -65,5 +59,4 @@ jobs:
             --no-progress
 
       - name: Check PHP syntax
-        run: |
-          find src -name "*.php" -print0 | xargs -0 -n1 php -l
+        run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
