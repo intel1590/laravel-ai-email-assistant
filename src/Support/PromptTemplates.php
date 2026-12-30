@@ -1,8 +1,5 @@
-
 <?php
-
 namespace OmDiaries\AIEmailAssistant\Support;
-
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -24,10 +21,7 @@ class PromptTemplates
     /**
      * Get a template by name.
      *
-     * Supports:
-     * - HTML templates
-     * - Plain text templates
-     * - Built-in templates
+     * Supports HTML, plain text and built-in templates.
      *
      * @throws InvalidArgumentException
      * @throws RuntimeException
@@ -37,7 +31,7 @@ class PromptTemplates
         string $tone = 'friendly',
         string $output = 'plain'
     ): string {
-        // Validate template name to prevent directory traversal.
+        // Validate template name.
         if (!preg_match('/\A[a-zA-Z0-9_-]+\z/', $name)) {
             throw new InvalidArgumentException(
                 'Invalid email template name.'
@@ -65,7 +59,7 @@ class PromptTemplates
         $basePath = resource_path('ai-templates');
         $realBasePath = realpath($basePath);
 
-        // Check custom templates when the directory exists.
+        // Load custom templates if the directory exists.
         if ($realBasePath !== false && is_dir($realBasePath)) {
             $extensions = $output === 'html'
                 ? ['html', 'txt']
@@ -80,12 +74,11 @@ class PromptTemplates
 
                 $realTemplatePath = realpath($templatePath);
 
-                // Skip missing templates.
                 if ($realTemplatePath === false) {
                     continue;
                 }
 
-                // Ensure the resolved file stays inside the template directory.
+                // Prevent access outside the template directory.
                 $allowedPrefix = rtrim(
                     $realBasePath,
                     DIRECTORY_SEPARATOR
@@ -121,7 +114,7 @@ class PromptTemplates
             }
         }
 
-        // Fall back to a built-in template.
+        // Use built-in template if no custom template exists.
         if (!isset(static::$defaults[$name])) {
             throw new InvalidArgumentException(
                 'Email template not found.'
