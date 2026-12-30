@@ -47,8 +47,12 @@ jobs:
       - name: Validate Composer configuration
         run: composer validate --no-check-publish
 
-      - name: Set Laravel version constraint
-        run: composer require "illuminate/support:${{ matrix.laravel }}" --no-update
+      - name: Set Laravel version constraints
+        run: |
+          composer require \
+            "illuminate/support:${{ matrix.laravel }}" \
+            "illuminate/http:${{ matrix.laravel }}" \
+            --no-update
 
       - name: Install dependencies
         run: |
@@ -58,5 +62,11 @@ jobs:
             --no-interaction \
             --no-progress
 
+      - name: Verify installed Laravel components
+        run: |
+          composer show illuminate/support
+          composer show illuminate/http
+
       - name: Check PHP syntax
-        run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
+        run: |
+          find src -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
