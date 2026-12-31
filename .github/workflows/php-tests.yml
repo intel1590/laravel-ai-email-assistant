@@ -69,4 +69,7 @@ jobs:
 
       - name: Check PHP syntax
         run: |
-          find src -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
+          find src tests -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
+
+      - name: Run PHPUnit tests
+        run: vendor/bin/phpunit

@@ -1,6 +1,6 @@
 # 🚀 Laravel AI Email Assistant
 
-AI-powered email generation for Laravel 12 and 13 with support for OpenAI and Google Gemini.
+AI-powered email generation for Laravel 12 and 13 with support for OpenAI, Google Gemini, and Ollama.
 
 Generate professional, customizable emails using reusable templates and AI directly from your Laravel application.
 
@@ -8,6 +8,7 @@ Generate professional, customizable emails using reusable templates and AI direc
 
 - ✅ OpenAI support
 - ✅ Google Gemini support
+- ✅ Ollama support (local and self-hosted models)
 - ✅ Common AI client interface
 - ✅ Provider adapter architecture
 - ✅ AI-powered email generation
@@ -51,7 +52,7 @@ config/aiemail.php
 
 ## ⚙️ Configuration
 
-The package supports OpenAI and Google Gemini as AI providers.
+The package supports OpenAI, Google Gemini, and Ollama as AI providers.
 
 ### Select AI Provider
 
@@ -66,6 +67,7 @@ Supported providers:
 ```text
 openai
 gemini
+ollama
 ```
 
 ### OpenAI Configuration
@@ -80,6 +82,16 @@ OPENAI_MODEL=gpt-4o-mini
 ```env
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-1.5-flash
+```
+
+### Ollama Configuration
+
+```env
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=hf.co/laravelcompany/laravelmail
+OLLAMA_TIMEOUT=120
+# Optional bearer token if your Ollama instance requires authentication
+OLLAMA_API_KEY=
 ```
 
 Use a model currently supported by your provider account and API.
@@ -125,6 +137,10 @@ OPENAI_MODEL=gpt-4o-mini
 
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-1.5-flash
+
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=hf.co/laravelcompany/laravelmail
+OLLAMA_TIMEOUT=120
 
 AI_EMAIL_TONE=friendly
 AI_EMAIL_OUTPUT=html
@@ -301,7 +317,24 @@ GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-1.5-flash
 ```
 
-Both providers implement the same `AIClientInterface`.
+### Ollama
+
+Adapter:
+
+```text
+src/Adapters/OllamaAdapter.php
+```
+
+Configuration:
+
+```env
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=hf.co/laravelcompany/laravelmail
+OLLAMA_TIMEOUT=120
+```
+
+All providers implement the same `AIClientInterface`.
 
 ---
 
@@ -340,7 +373,8 @@ public function generateEmail(
 src/
 ├── Adapters/
 │   ├── OpenAIAdapter.php
-│   └── GeminiAdapter.php
+│   ├── GeminiAdapter.php
+│   └── OllamaAdapter.php
 ├── Contracts/
 │   └── AIClientInterface.php
 ├── Services/
@@ -481,7 +515,7 @@ resources/
 |---|---|
 | PHP | 8.2, 8.3, 8.4 |
 | Laravel | 12, 13 |
-| AI providers | OpenAI, Google Gemini |
+| AI providers | OpenAI, Google Gemini, Ollama |
 
 ---
 

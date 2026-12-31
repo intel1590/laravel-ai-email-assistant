@@ -8,7 +8,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | This defines which AI engine will be used by default.
-    | Supported: "openai", "gemini"
+    | Supported: "openai", "gemini", "ollama"
     |
     */
     'default' => env('AI_PROVIDER', 'openai'),
@@ -55,6 +55,14 @@ return [
             'driver' => 'gemini',
             'api_key' => env('GEMINI_API_KEY'),
             'model' => env('GEMINI_MODEL', 'gemini-1.5-flash'),
+        ],
+
+        'ollama' => [
+            'driver' => 'ollama',
+            'base_url' => env('OLLAMA_BASE_URL', 'http://localhost:11434'),
+            'model' => env('OLLAMA_MODEL', 'hf.co/laravelcompany/laravelmail'),
+            'api_key' => env('OLLAMA_API_KEY'),
+            'timeout' => (int) env('OLLAMA_TIMEOUT', 120),
         ],
     ],
 ];
