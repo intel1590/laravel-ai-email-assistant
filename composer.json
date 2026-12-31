@@ -1,13 +1,14 @@
 
 {
   "name": "omdiaries/laravel-ai-email-assistant",
-  "description": "AI-powered email generator for Laravel 12 and 13, supporting OpenAI and Google Gemini",
+  "description": "AI-powered email generator for Laravel 12 and 13, supporting OpenAI, Google Gemini, and Ollama",
   "keywords": [
     "laravel",
     "php",
     "email",
     "openai",
     "gemini",
+    "ollama",
     "ai",
     "email-assistant",
     "email-generator",
@@ -28,6 +29,11 @@
       "OmDiaries\\AIEmailAssistant\\": "src/"
     }
   },
+  "autoload-dev": {
+    "psr-4": {
+      "OmDiaries\\AIEmailAssistant\\Tests\\": "tests/"
+    }
+  },
   "extra": {
     "laravel": {
       "providers": [
@@ -42,6 +48,13 @@
     "php": "^8.2",
     "illuminate/support": "^12.0|^13.0",
     "illuminate/http": "^12.0|^13.0"
+  },
+  "require-dev": {
+    "orchestra/testbench": "^10.0|^11.0",
+    "phpunit/phpunit": "^11.5|^12.0"
+  },
+  "scripts": {
+    "test": "vendor/bin/phpunit"
   },
   "minimum-stability": "stable",
   "prefer-stable": true

@@ -5,6 +5,7 @@ namespace OmDiaries\AIEmailAssistant\Services;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use OmDiaries\AIEmailAssistant\Adapters\GeminiAdapter;
+use OmDiaries\AIEmailAssistant\Adapters\OllamaAdapter;
 use OmDiaries\AIEmailAssistant\Adapters\OpenAIAdapter;
 use OmDiaries\AIEmailAssistant\Contracts\AIClientInterface;
 use OmDiaries\AIEmailAssistant\Support\PromptTemplates;
@@ -14,7 +15,7 @@ use Throwable;
 
 class AIEmailService
 {
-    private const ALLOWED_PROVIDERS = ['openai', 'gemini'];
+    private const ALLOWED_PROVIDERS = ['openai', 'gemini', 'ollama'];
 
     private const ALLOWED_TONES = [
         'friendly',
@@ -186,6 +187,7 @@ class AIEmailService
         return match ($this->provider) {
             'openai' => new OpenAIAdapter(),
             'gemini' => new GeminiAdapter(),
+            'ollama' => new OllamaAdapter(),
         };
     }
 

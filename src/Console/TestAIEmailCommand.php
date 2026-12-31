@@ -3,12 +3,12 @@
 namespace OmDiaries\AIEmailAssistant\Console;
 
 use Illuminate\Console\Command;
-use AIEmail;
+use OmDiaries\AIEmailAssistant\Facades\AIEmail;
 
 class TestAIEmailCommand extends Command
 {
     protected $signature = 'aiemail:test 
-                            {--provider=openai : Choose provider (openai or gemini)} 
+                            {--provider=openai : Choose provider (openai, gemini, or ollama)} 
                             {--tone=friendly : Email tone (friendly, formal, marketing)} 
                             {--output=plain : Output type (plain or html)}';
 
@@ -16,11 +16,14 @@ class TestAIEmailCommand extends Command
 
     public function handle()
     {
-        config(['aiemail.provider' => $this->option('provider')]);
+        config(['aiemail.default' => $this->option('provider')]);
         config(['aiemail.tone' => $this->option('tone')]);
         config(['aiemail.output' => $this->option('output')]);
 
-        $this->info("🔍 Using provider: " . config('aiemail.provider'));
+        $this->laravel->forgetInstance('aiemail');
+        AIEmail::clearResolvedInstance('aiemail');
+
+        $this->info("🔍 Using provider: " . config('aiemail.default'));
         $this->info("🎨 Tone: " . config('aiemail.tone'));
         $this->info("📝 Output: " . config('aiemail.output'));
 

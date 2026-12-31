@@ -21,6 +21,7 @@ composer.lock
 # PHPUnit
 /tests/_output/
 /phpunit.xml
+.phpunit.result.cache
 
 # OS
 .DS_Store
