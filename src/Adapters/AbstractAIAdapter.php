@@ -1,0 +1,148 @@
+<?php
+
+namespace OmDiaries\AIEmailAssistant\Adapters;
+
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use OmDiaries\AIEmailAssistant\Contracts\AIClientInterface;
+use RuntimeException;
+use Throwable;
+
+abstract class AbstractAIAdapter implements AIClientInterface
+{
+    abstract protected function provider(): string;
+
+    abstract protected function endpoint(string $model): string;
+
+    abstract protected function headers(string $apiKey): array;
+
+    abstract protected function payload(
+        string $prompt,
+        string $model,
+        float $temperature
+    ): array;
+
+    abstract protected function extractContent($response): mixed;
+
+    public function generate(string $prompt, array $options = []): string
+    {
+        $provider = $this->provider();
+        $config = "aiemail.providers.{$provider}";
+
+        $apiKey = config("{$config}.api_key");
+        $model = $options['model'] ?? config("{$config}.model");
+
+        if (!is_string($apiKey) || trim($apiKey) === '') {
+            throw new RuntimeException(
+                ucfirst($provider) . ' API key is not configured.'
+            );
+        }
+
+        if (
+            !is_string($model) ||
+            !preg_match('/\A[a-zA-Z0-9._-]+\z/', $model)
+        ) {
+            throw new RuntimeException('Invalid model configuration.');
+        }
+
+        if (trim($prompt) === '') {
+            throw new RuntimeException('Prompt cannot be empty.');
+        }
+
+        $temperature = $options['temperature'] ?? 0.2;
+        $timeout = $options['timeout'] ?? 30;
+
+        if (
+            !is_numeric($temperature) ||
+            !is_finite((float) $temperature) ||
+            $temperature < 0 ||
+            $temperature > 2
+        ) {
+            throw new RuntimeException('Invalid temperature configuration.');
+        }
+
+        if (!is_numeric($timeout) || !is_finite((float) $timeout)) {
+            throw new RuntimeException('Invalid timeout configuration.');
+        }
+
+        $timeout = max(5, min((int) $timeout, 120));
+
+        try {
+            $response = Http::connectTimeout(10)
+                ->timeout($timeout)
+                ->withHeaders($this->headers(trim($apiKey)))
+                ->post(
+                    $this->endpoint($model),
+                    $this->payload($prompt, $model, (float) $temperature)
+                );
+
+            if ($response->failed()) {
+                $status = $response->status();
+
+                Log::warning("{$provider} API request failed.", [
+                    'provider' => $provider,
+                    'status' => $status,
+                ]);
+
+                throw new RuntimeException(
+                    $status === 429
+                        ? ucfirst($provider) . ' rate limit exceeded. Please try again later.'
+                        : ucfirst($provider) . ' API request failed with HTTP status ' . $status . '.'
+                );
+            }
+
+            $content = $this->extractContent($response);
+
+            if (!is_string($content) || trim($content) === '') {
+                throw new RuntimeException(
+                    ucfirst($provider) . ' returned an empty or invalid response.'
+                );
+            }
+
+            return trim($content);
+
+        } catch (ConnectionException $e) {
+            Log::warning("{$provider} connection failed.", [
+                'provider' => $provider,
+            ]);
+
+            throw new RuntimeException(
+                'Unable to connect to ' . ucfirst($provider) . '. Please try again.',
+                0,
+                $e
+            );
+
+        } catch (Throwable $e) {
+            if ($e instanceof RuntimeException) {
+                throw $e;
+            }
+
+            Log::error("{$provider} generation failed.", [
+                'provider' => $provider,
+                'exception' => get_class($e),
+            ]);
+
+            throw new RuntimeException(
+                'Unable to generate content using ' . ucfirst($provider) . '.',
+                0,
+                $e
+            );
+        }
+    }
+
+    public function generateEmail(
+        string $prompt,
+        string $tone = 'friendly',
+        string $output = 'plain'
+    ): string {
+        $systemPrompt = sprintf(
+            'You are a professional email writer. Write in a %s tone and respond in %s format. Return %s content only.',
+            $tone,
+            strtoupper($output),
+            $output === 'html' ? 'HTML' : 'plain text'
+        );
+
+        return $this->generate($systemPrompt . "\n\n" . $prompt);
+    }
+}
