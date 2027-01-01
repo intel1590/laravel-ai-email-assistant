@@ -18,8 +18,8 @@ return [
     | Tone of the Email
     |--------------------------------------------------------------------------
     |
-    | The tone determines the writing style of generated emails.
-    | Options: "formal", "friendly", "marketing", or any custom text.
+    | Defines the writing style of generated emails.
+    | Supported: "friendly", "formal", "marketing"
     |
     */
     'tone' => env('AI_EMAIL_TONE', 'friendly'),
@@ -30,7 +30,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Choose between plain text or HTML-formatted email output.
-    | Options: "plain" or "html"
+    | Supported: "plain", "html"
     |
     */
     'output' => env('AI_EMAIL_OUTPUT', 'html'),
@@ -40,7 +40,7 @@ return [
     | AI Providers Configuration
     |--------------------------------------------------------------------------
     |
-    | You can configure API keys and models for each supported AI provider.
+    | Configure API keys and models for each supported AI provider.
     |
     */
     'providers' => [
@@ -56,5 +56,7 @@ return [
             'api_key' => env('GEMINI_API_KEY'),
             'model' => env('GEMINI_MODEL', 'gemini-1.5-flash'),
         ],
+
     ],
+
 ];

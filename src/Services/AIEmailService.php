@@ -1,3 +1,4 @@
+
 <?php
 
 namespace OmDiaries\AIEmailAssistant\Services;
@@ -72,9 +73,6 @@ class AIEmailService
         $this->outputType = $output;
     }
 
-    /**
-     * Generate an email using a template and configured AI provider.
-     */
     public function generate(
         string $templateName,
         array $data = []
@@ -96,19 +94,15 @@ class AIEmailService
 
             $prompt = $this->buildPrompt($template);
 
-            $client = $this->getClient();
+            return $this->getClient()->generate($prompt);
 
-            return $client->generateEmail(
-                $prompt,
-                $this->tone,
-                $this->outputType
-            );
         } catch (InvalidArgumentException $e) {
             Log::warning('AI email generation validation failed.', [
                 'exception' => get_class($e),
             ]);
 
             throw $e;
+
         } catch (Throwable $e) {
             Log::error('AI email generation failed.', [
                 'provider' => $this->provider,
@@ -123,9 +117,6 @@ class AIEmailService
         }
     }
 
-    /**
-     * Replace template placeholders safely.
-     */
     protected function replacePlaceholders(
         string $content,
         array $data
@@ -178,20 +169,14 @@ class AIEmailService
         ) ?? $content;
     }
 
-    /**
-     * Resolve the configured AI provider.
-     */
     protected function getClient(): AIClientInterface
     {
         return match ($this->provider) {
-            'openai' => new OpenAIAdapter(),
-            'gemini' => new GeminiAdapter(),
+            'openai' => app(OpenAIAdapter::class),
+            'gemini' => app(GeminiAdapter::class),
         };
     }
 
-    /**
-     * Build the AI prompt.
-     */
     protected function buildPrompt(string $template): string
     {
         $toneInstruction = match ($this->tone) {

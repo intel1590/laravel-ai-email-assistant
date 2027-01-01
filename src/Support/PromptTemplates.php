@@ -1,10 +1,15 @@
+
 <?php
+
 namespace OmDiaries\AIEmailAssistant\Support;
+
 use InvalidArgumentException;
 use RuntimeException;
 
 class PromptTemplates
 {
+    private const MAX_TEMPLATE_LENGTH = 100000;
+
     /**
      * Default built-in templates.
      */
@@ -21,7 +26,8 @@ class PromptTemplates
     /**
      * Get a template by name.
      *
-     * Supports HTML, plain text and built-in templates.
+     * Supports custom HTML and plain-text templates,
+     * with built-in templates as fallback.
      *
      * @throws InvalidArgumentException
      * @throws RuntimeException
@@ -31,21 +37,18 @@ class PromptTemplates
         string $tone = 'friendly',
         string $output = 'plain'
     ): string {
-        // Validate template name.
         if (!preg_match('/\A[a-zA-Z0-9_-]+\z/', $name)) {
             throw new InvalidArgumentException(
                 'Invalid email template name.'
             );
         }
 
-        // Validate output format.
         if (!in_array($output, ['plain', 'html'], true)) {
             throw new InvalidArgumentException(
                 'Invalid email output format.'
             );
         }
 
-        // Validate tone.
         if (
             trim($tone) === ''
             || strlen($tone) > 50
@@ -59,7 +62,6 @@ class PromptTemplates
         $basePath = resource_path('ai-templates');
         $realBasePath = realpath($basePath);
 
-        // Load custom templates if the directory exists.
         if ($realBasePath !== false && is_dir($realBasePath)) {
             $extensions = $output === 'html'
                 ? ['html', 'txt']
@@ -78,7 +80,6 @@ class PromptTemplates
                     continue;
                 }
 
-                // Prevent access outside the template directory.
                 $allowedPrefix = rtrim(
                     $realBasePath,
                     DIRECTORY_SEPARATOR
@@ -102,6 +103,17 @@ class PromptTemplates
                     );
                 }
 
+                $size = filesize($realTemplatePath);
+
+                if (
+                    $size === false ||
+                    $size > self::MAX_TEMPLATE_LENGTH
+                ) {
+                    throw new InvalidArgumentException(
+                        'Email template exceeds the maximum allowed length.'
+                    );
+                }
+
                 $content = file_get_contents($realTemplatePath);
 
                 if ($content === false) {
@@ -114,14 +126,20 @@ class PromptTemplates
             }
         }
 
-        // Use built-in template if no custom template exists.
         if (!isset(static::$defaults[$name])) {
             throw new InvalidArgumentException(
                 'Email template not found.'
             );
         }
 
-        return static::$defaults[$name]
-            . "\n\n[Tone: {$tone} | Output: {$output}]";
+        $content = static::$defaults[$name];
+
+        if (strlen($content) > self::MAX_TEMPLATE_LENGTH) {
+            throw new InvalidArgumentException(
+                'Email template exceeds the maximum allowed length.'
+            );
+        }
+
+        return $content;
     }
 }
