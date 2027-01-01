@@ -1,4 +1,3 @@
-
 <?php
 
 namespace OmDiaries\AIEmailAssistant\Support;
