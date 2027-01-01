@@ -62,7 +62,10 @@ abstract class AbstractAIAdapter implements AIClientInterface
             throw new RuntimeException('Invalid temperature configuration.');
         }
 
-        if (!is_numeric($timeout) || !is_finite((float) $timeout)) {
+        if (
+            !is_numeric($timeout) ||
+            !is_finite((float) $timeout)
+        ) {
             throw new RuntimeException('Invalid timeout configuration.');
         }
 
@@ -74,21 +77,42 @@ abstract class AbstractAIAdapter implements AIClientInterface
                 ->withHeaders($this->headers(trim($apiKey)))
                 ->post(
                     $this->endpoint($model),
-                    $this->payload($prompt, $model, (float) $temperature)
+                    $this->payload(
+                        $prompt,
+                        $model,
+                        (float) $temperature
+                    )
                 );
 
             if ($response->failed()) {
                 $status = $response->status();
+                $name = ucfirst($provider);
 
                 Log::warning("{$provider} API request failed.", [
                     'provider' => $provider,
                     'status' => $status,
                 ]);
 
+                if (in_array($status, [401, 403], true)) {
+                    throw new RuntimeException(
+                        "{$name} authentication failed. Check your API key and permissions."
+                    );
+                }
+
+                if ($status === 429) {
+                    throw new RuntimeException(
+                        "{$name} rate limit exceeded. Please try again later."
+                    );
+                }
+
+                if ($status >= 500) {
+                    throw new RuntimeException(
+                        "{$name} service is temporarily unavailable. Please try again later."
+                    );
+                }
+
                 throw new RuntimeException(
-                    $status === 429
-                        ? ucfirst($provider) . ' rate limit exceeded. Please try again later.'
-                        : ucfirst($provider) . ' API request failed with HTTP status ' . $status . '.'
+                    "{$name} API request failed with HTTP status {$status}."
                 );
             }
 
@@ -136,6 +160,23 @@ abstract class AbstractAIAdapter implements AIClientInterface
         string $tone = 'friendly',
         string $output = 'plain'
     ): string {
+        $tone = trim($tone);
+        $output = strtolower(trim($output));
+
+        if (
+            $tone === '' ||
+            strlen($tone) > 50 ||
+            preg_match('/[\x00-\x1F\x7F]/', $tone)
+        ) {
+            throw new RuntimeException('Invalid email tone.');
+        }
+
+        if (!in_array($output, ['plain', 'html'], true)) {
+            throw new RuntimeException(
+                'Invalid email output format. Use plain or html.'
+            );
+        }
+
         $systemPrompt = sprintf(
             'You are a professional email writer. Write in a %s tone and respond in %s format. Return %s content only.',
             $tone,
