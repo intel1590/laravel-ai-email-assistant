@@ -1,142 +1,220 @@
+
 <?php
-namespace OmDiaries\AIEmailAssistant\Support;
+
+namespace Tests\Unit;
+
 use InvalidArgumentException;
+use Orchestra\Testbench\TestCase;
+use OmDiaries\AIEmailAssistant\Support\PromptTemplates;
 use RuntimeException;
 
-class PromptTemplates
+class PromptTemplatesTest extends TestCase
 {
-    private const MAX_TEMPLATE_LENGTH = 100000;
+    protected string $tempDir;
 
-    /**
-     * Default built-in templates.
-     */
-    protected static array $defaults = [
-        'welcome' => "Subject: Welcome to {{product}}\n\nHello {{customer_name}},\n\nWelcome to {{product}}! We're excited to have you.\n\nBest regards,\n{{company_name}}",
+    protected string $templatesDir;
 
-        'follow_up' => "Subject: Checking in about {{product}}\n\nHi {{customer_name}},\n\nJust following up regarding {{product}}.\n\nCheers,\n{{company_name}}",
+    protected function setUp(): void
+    {
+        parent::setUp();
 
-        'invoice' => "Subject: Invoice Reminder for {{product}}\n\nHi {{customer_name}},\n\nJust a friendly reminder about your payment for {{product}}.\n\nThanks,\n{{company_name}}",
+        $this->tempDir = sys_get_temp_dir()
+            . DIRECTORY_SEPARATOR
+            . 'ai-email-tests-'
+            . uniqid('', true);
 
-        'support' => "Subject: Support Request for {{product}}\n\nHi {{customer_name}},\n\nWe've received your request about {{product}} and will get back to you soon.\n\nKind regards,\n{{company_name}}",
-    ];
+        $this->templatesDir = $this->tempDir
+            . DIRECTORY_SEPARATOR
+            . 'resources'
+            . DIRECTORY_SEPARATOR
+            . 'ai-templates';
 
-    /**
-     * Get a template by name.
-     *
-     * Supports custom HTML and plain-text templates,
-     * with built-in templates as fallback.
-     *
-     * @throws InvalidArgumentException
-     * @throws RuntimeException
-     */
-    public static function get(
-        string $name,
-        string $tone = 'friendly',
-        string $output = 'plain'
-    ): string {
-        if (!preg_match('/\A[a-zA-Z0-9_-]+\z/', $name)) {
-            throw new InvalidArgumentException(
-                'Invalid email template name.'
-            );
+        mkdir($this->templatesDir, 0755, true);
+
+        // Point Laravel's resource_path() helper to our temporary directory.
+        $this->app->instance(
+            'path.resources',
+            $this->tempDir . DIRECTORY_SEPARATOR . 'resources'
+        );
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->tempDir) && is_dir($this->tempDir)) {
+            $this->deleteDirectory($this->tempDir);
         }
 
-        if (!in_array($output, ['plain', 'html'], true)) {
-            throw new InvalidArgumentException(
-                'Invalid email output format.'
-            );
+        parent::tearDown();
+    }
+
+    private function deleteDirectory(string $directory): void
+    {
+        if (!is_dir($directory)) {
+            return;
         }
 
-        if (
-            trim($tone) === ''
-            || strlen($tone) > 50
-            || preg_match('/[\x00-\x1F\x7F]/', $tone)
-        ) {
-            throw new InvalidArgumentException(
-                'Invalid email tone.'
-            );
+        $items = scandir($directory);
+
+        if ($items === false) {
+            return;
         }
 
-        $basePath = resource_path('ai-templates');
-        $realBasePath = realpath($basePath);
+        foreach ($items as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
 
-        if ($realBasePath !== false && is_dir($realBasePath)) {
-            $extensions = $output === 'html'
-                ? ['html', 'txt']
-                : ['txt'];
+            $path = $directory . DIRECTORY_SEPARATOR . $item;
 
-            foreach ($extensions as $extension) {
-                $templatePath = $realBasePath
-                    . DIRECTORY_SEPARATOR
-                    . $name
-                    . '.'
-                    . $extension;
-
-                $realTemplatePath = realpath($templatePath);
-
-                if ($realTemplatePath === false) {
-                    continue;
-                }
-
-                $allowedPrefix = rtrim(
-                    $realBasePath,
-                    DIRECTORY_SEPARATOR
-                ) . DIRECTORY_SEPARATOR;
-
-                if (!str_starts_with(
-                    $realTemplatePath,
-                    $allowedPrefix
-                )) {
-                    throw new RuntimeException(
-                        'Template path is outside the allowed directory.'
-                    );
-                }
-
-                if (
-                    !is_file($realTemplatePath)
-                    || !is_readable($realTemplatePath)
-                ) {
-                    throw new RuntimeException(
-                        'Email template is not readable.'
-                    );
-                }
-
-                $size = filesize($realTemplatePath);
-
-                if (
-                    $size === false ||
-                    $size > self::MAX_TEMPLATE_LENGTH
-                ) {
-                    throw new InvalidArgumentException(
-                        'Email template exceeds the maximum allowed length.'
-                    );
-                }
-
-                $content = file_get_contents($realTemplatePath);
-
-                if ($content === false) {
-                    throw new RuntimeException(
-                        'Unable to read email template.'
-                    );
-                }
-
-                return $content;
+            if (is_link($path) || is_file($path)) {
+                unlink($path);
+            } elseif (is_dir($path)) {
+                $this->deleteDirectory($path);
             }
         }
 
-        if (!isset(static::$defaults[$name])) {
-            throw new InvalidArgumentException(
-                'Email template not found.'
+        rmdir($directory);
+    }
+
+    public function test_builtin_template_can_be_loaded(): void
+    {
+        $template = PromptTemplates::get('welcome');
+
+        $this->assertIsString($template);
+        $this->assertStringContainsString('Welcome', $template);
+        $this->assertStringContainsString(
+            '{{customer_name}}',
+            $template
+        );
+    }
+
+    public function test_all_builtin_templates_can_be_loaded(): void
+    {
+        foreach (['welcome', 'follow_up', 'invoice', 'support'] as $name) {
+            $template = PromptTemplates::get($name);
+
+            $this->assertIsString($template);
+            $this->assertNotEmpty($template);
+        }
+    }
+
+    public function test_path_traversal_template_name_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        PromptTemplates::get('../../.env');
+    }
+
+    public function test_invalid_template_name_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        PromptTemplates::get('welcome.php');
+    }
+
+    public function test_invalid_output_format_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        PromptTemplates::get('welcome', 'friendly', 'xml');
+    }
+
+    public function test_invalid_tone_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        PromptTemplates::get('welcome', '');
+    }
+
+    public function test_custom_plain_text_template_is_loaded(): void
+    {
+        $content = 'Hello {{customer_name}}, welcome to our service.';
+
+        file_put_contents(
+            $this->templatesDir . DIRECTORY_SEPARATOR . 'custom.txt',
+            $content
+        );
+
+        $template = PromptTemplates::get('custom');
+
+        $this->assertSame($content, $template);
+    }
+
+    public function test_custom_html_template_is_loaded_for_html_output(): void
+    {
+        $content = '<p>Hello {{customer_name}}</p>';
+
+        file_put_contents(
+            $this->templatesDir . DIRECTORY_SEPARATOR . 'custom.html',
+            $content
+        );
+
+        $template = PromptTemplates::get('custom', 'friendly', 'html');
+
+        $this->assertSame($content, $template);
+    }
+
+    public function test_plain_text_template_is_used_when_html_template_is_missing(): void
+    {
+        $content = 'Plain text email template';
+
+        file_put_contents(
+            $this->templatesDir . DIRECTORY_SEPARATOR . 'custom.txt',
+            $content
+        );
+
+        $template = PromptTemplates::get('custom', 'friendly', 'html');
+
+        $this->assertSame($content, $template);
+    }
+
+    public function test_oversized_custom_template_is_rejected(): void
+    {
+        $content = str_repeat('A', 100001);
+
+        file_put_contents(
+            $this->templatesDir . DIRECTORY_SEPARATOR . 'large.txt',
+            $content
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+
+        PromptTemplates::get('large');
+    }
+
+    public function test_symlink_outside_template_directory_is_rejected(): void
+    {
+        if (!function_exists('symlink')) {
+            $this->markTestSkipped(
+                'Symbolic links are not supported in this environment.'
             );
         }
 
-        $content = static::$defaults[$name];
+        $outsideFile = $this->tempDir
+            . DIRECTORY_SEPARATOR
+            . 'outside.txt';
 
-        if (strlen($content) > self::MAX_TEMPLATE_LENGTH) {
-            throw new InvalidArgumentException(
-                'Email template exceeds the maximum allowed length.'
+        file_put_contents($outsideFile, 'Outside template content');
+
+        $link = $this->templatesDir
+            . DIRECTORY_SEPARATOR
+            . 'outside.txt';
+
+        if (!@symlink($outsideFile, $link)) {
+            $this->markTestSkipped(
+                'Unable to create symbolic links in this environment.'
             );
         }
 
-        return $content;
+        $this->expectException(RuntimeException::class);
+
+        PromptTemplates::get('outside');
+    }
+
+    public function test_unknown_builtin_template_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        PromptTemplates::get('unknown_template');
     }
 }
