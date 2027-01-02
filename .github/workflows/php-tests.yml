@@ -1,4 +1,3 @@
-
 name: PHP Tests
 
 on:
@@ -6,9 +5,11 @@ on:
     branches:
       - main
       - security-hardening
+
   pull_request:
     branches:
       - main
+      - security-hardening
 
 permissions:
   contents: read
@@ -40,9 +41,11 @@ jobs:
             laravel: '^13.0'
 
     steps:
+      # Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      # Setup PHP
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -51,16 +54,20 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      # Verify Composer configuration
       - name: Validate Composer configuration
         run: composer validate --no-check-publish
 
+      # Select Laravel version for current matrix
       - name: Set Laravel version constraints
         run: |
           composer require \
             "illuminate/support:${{ matrix.laravel }}" \
             "illuminate/http:${{ matrix.laravel }}" \
-            --no-update
+            --no-update \
+            --no-interaction
 
+      # Install all dependencies
       - name: Install dependencies
         run: |
           composer update \
@@ -69,18 +76,39 @@ jobs:
             --no-interaction \
             --no-progress
 
-      - name: Verify installed Laravel components
+      # Verify installed dependencies
+      - name: Verify installed dependencies
         run: |
-          composer show illuminate/support
-          composer show illuminate/http
-          composer show symfony/html-sanitizer
+          echo "Composer version:"
+          composer --version
 
+          echo "Installed packages:"
+          composer show --installed
+
+          echo "Checking Illuminate Support:"
+          composer show illuminate/support --installed
+
+          echo "Checking Illuminate HTTP:"
+          composer show illuminate/http --installed
+
+          echo "Checking Symfony HTML Sanitizer:"
+          composer show symfony/html-sanitizer --installed
+
+          echo "Checking PHPUnit:"
+          composer show phpunit/phpunit --installed
+
+          echo "Checking PHP platform requirements:"
+          composer check-platform-reqs
+
+      # Check PHP syntax
       - name: Check PHP syntax
         run: |
           find src tests -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
 
+      # Run PHPUnit tests
       - name: Run PHPUnit tests
         run: composer test
 
-      - name: Audit dependencies
+      # Security audit
+      - name: Composer security audit
         run: composer audit --no-interaction
