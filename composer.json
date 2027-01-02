@@ -46,7 +46,9 @@
         "php": "^8.2",
         "illuminate/support": "^12.0|^13.0",
         "illuminate/http": "^12.0|^13.0",
-        "symfony/html-sanitizer": "^7.4"
+        "symfony/html-sanitizer": "^7.4",
+        "orchestra/testbench": "^10.12 || ^11.5",
+        "phpunit/phpunit": "^11.5"
     },
     "require-dev": {
         "orchestra/testbench": "^10.12 || ^11.5",
