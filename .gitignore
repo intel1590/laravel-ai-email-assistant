@@ -2,32 +2,46 @@
 # Composer
 /vendor/
 composer.lock
+composer.phar
+/auth.json
 
-# Environment
+# Environment and secrets
 .env
 .env.*
+!.env.example
 
 # IDE / Editor
 .idea/
 .vscode/
+.nbproject/
 
 # Node
 /node_modules/
 
-# Laravel
-/bootstrap/cache/
-/storage/
+# Laravel generated files
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
 /public/storage
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
 
 # PHPUnit
 /tests/_output/
+/.phpunit.cache/
+/.phpunit.result.cache
+
+# PHP tools cache
+/.php-cs-fixer.cache
 /.phpunit.cache/
 
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Logs / temporary files
+# Logs and temporary files
 *.log
 *.tmp
 *.bak
@@ -35,4 +49,4 @@ Thumbs.db
 *.swo
 
 # Local development
-.nbproject/
+/.cursor/
