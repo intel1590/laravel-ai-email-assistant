@@ -41,11 +41,9 @@ jobs:
             laravel: '^13.0'
 
     steps:
-      # Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      # Setup PHP
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -54,11 +52,9 @@ jobs:
           coverage: none
           tools: composer:v2
 
-      # Verify Composer configuration
       - name: Validate Composer configuration
         run: composer validate --no-check-publish
 
-      # Select Laravel version for current matrix
       - name: Set Laravel version constraints
         run: |
           composer require \
@@ -67,7 +63,6 @@ jobs:
             --no-update \
             --no-interaction
 
-      # Install all dependencies
       - name: Install dependencies
         run: |
           composer update \
@@ -76,7 +71,6 @@ jobs:
             --no-interaction \
             --no-progress
 
-      # Verify installed dependencies
       - name: Verify installed dependencies
         run: |
           echo "Composer version:"
@@ -100,15 +94,12 @@ jobs:
           echo "Checking PHP platform requirements:"
           composer check-platform-reqs
 
-      # Check PHP syntax
       - name: Check PHP syntax
         run: |
           find src tests -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
 
-      # Run PHPUnit tests
       - name: Run PHPUnit tests
         run: composer test
 
-      # Security audit
       - name: Composer security audit
         run: composer audit --no-interaction
