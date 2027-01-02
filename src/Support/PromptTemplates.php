@@ -1,7 +1,5 @@
 <?php
-
 namespace OmDiaries\AIEmailAssistant\Support;
-
 use InvalidArgumentException;
 use RuntimeException;
 
