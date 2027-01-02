@@ -1,3 +1,4 @@
+
 # Composer
 /vendor/
 composer.lock
@@ -20,7 +21,7 @@ composer.lock
 
 # PHPUnit
 /tests/_output/
-/phpunit.xml
+/.phpunit.cache/
 
 # OS
 .DS_Store

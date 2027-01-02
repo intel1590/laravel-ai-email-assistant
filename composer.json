@@ -1,60 +1,61 @@
 {
-  "name": "omdiaries/laravel-ai-email-assistant",
-  "description": "AI-powered email generator for Laravel 12 and 13, supporting OpenAI and Google Gemini",
-  "keywords": [
-    "laravel",
-    "php",
-    "email",
-    "openai",
-    "gemini",
-    "ai",
-    "email-assistant",
-    "email-generator",
-    "generative-ai",
-    "laravel-package",
-    "composer"
-  ],
-  "type": "library",
-  "license": "MIT",
-  "authors": [
-    {
-      "name": "Om Diaries",
-      "email": "contact@omdiaries.com"
-    }
-  ],
-  "autoload": {
-    "psr-4": {
-      "OmDiaries\\AIEmailAssistant\\": "src/"
-    }
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "Tests\\": "tests/"
-    }
-  },
-  "extra": {
-    "laravel": {
-      "providers": [
-        "OmDiaries\\AIEmailAssistant\\AIEmailServiceProvider"
-      ],
-      "aliases": {
-        "AIEmail": "OmDiaries\\AIEmailAssistant\\Facades\\AIEmail"
-      }
-    }
-  },
-  "require": {
-    "php": "^8.2",
-    "illuminate/support": "^12.0|^13.0",
-    "illuminate/http": "^12.0|^13.0",
-    "symfony/html-sanitizer": "^7.4"
-  },
-  "require-dev": {
-    "orchestra/testbench": "^10.12 || ^11.5"
-  },
-  "scripts": {
-    "test": "vendor/bin/phpunit",
-    "audit": "composer audit"
-  },
-  "minimum-stability": "stable",
-  "prefer-stable": true
+    "name": "omdiaries/laravel-ai-email-assistant",
+    "description": "AI-powered email generator for Laravel 12 and 13, supporting OpenAI and Google Gemini",
+    "keywords": [
+        "laravel",
+        "php",
+        "email",
+        "openai",
+        "gemini",
+        "ai",
+        "email-assistant",
+        "email-generator",
+        "generative-ai",
+        "laravel-package",
+        "composer"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Om Diaries",
+            "email": "contact@omdiaries.com"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "OmDiaries\\AIEmailAssistant\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "OmDiaries\\AIEmailAssistant\\AIEmailServiceProvider"
+            ],
+            "aliases": {
+                "AIEmail": "OmDiaries\\AIEmailAssistant\\Facades\\AIEmail"
+            }
+        }
+    },
+    "require": {
+        "php": "^8.2",
+        "illuminate/support": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "symfony/html-sanitizer": "^7.4"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.12 || ^11.5",
+        "phpunit/phpunit": "^11.5"
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "audit": "composer audit"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }
