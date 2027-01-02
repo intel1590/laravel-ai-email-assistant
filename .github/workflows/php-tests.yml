@@ -23,7 +23,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Laravel 12
           - php: '8.2'
             laravel: '^12.0'
 
@@ -33,7 +32,6 @@ jobs:
           - php: '8.4'
             laravel: '^12.0'
 
-          # Laravel 13
           - php: '8.3'
             laravel: '^13.0'
 
@@ -41,9 +39,11 @@ jobs:
             laravel: '^13.0'
 
     steps:
+      # 1. Checkout source code
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      # 2. Setup PHP
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -52,9 +52,11 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      # 3. Validate Composer configuration
       - name: Validate Composer configuration
         run: composer validate --no-check-publish
 
+      # 4. Set Laravel version constraints
       - name: Set Laravel version constraints
         run: |
           composer require \
@@ -63,6 +65,7 @@ jobs:
             --no-update \
             --no-interaction
 
+      # 5. Install dependencies
       - name: Install dependencies
         run: |
           composer update \
@@ -71,6 +74,7 @@ jobs:
             --no-interaction \
             --no-progress
 
+      # 6. Verify installed dependencies
       - name: Verify installed dependencies
         run: |
           echo "Composer version:"
@@ -91,12 +95,15 @@ jobs:
           echo "PHP platform requirements:"
           composer check-platform-reqs
 
+      # 7. Check PHP syntax
       - name: Check PHP syntax
         run: |
           find src tests -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
 
+      # 8. Run PHPUnit tests
       - name: Run PHPUnit tests
         run: composer test
 
+      # 9. Security audit
       - name: Composer security audit
         run: composer audit --no-interaction

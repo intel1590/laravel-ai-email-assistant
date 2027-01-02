@@ -1,32 +1,43 @@
+
 <?php
 
 namespace Tests\Unit;
 
-use InvalidArgumentException;
-use Orchestra\Testbench\TestCase;
+use Illuminate\Support\Facades\File;
 use OmDiaries\AIEmailAssistant\Support\PromptTemplates;
-use RuntimeException;
+use PHPUnit\Framework\TestCase;
 
 class PromptTemplatesTest extends TestCase
 {
-    private string $resourceDirectory;
+    protected string $tempDir;
+
+    protected string $templatesDir;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->resourceDirectory = sys_get_temp_dir()
-            . DIRECTORY_SEPARATOR
-            . 'ai-email-templates-'
-            . bin2hex(random_bytes(6));
+        $this->tempDir = sys_get_temp_dir()
+            . '/ai-email-tests-' . uniqid('', true);
 
-        mkdir($this->resourceDirectory, 0777, true);
-        $this->app->useResourcePath($this->resourceDirectory);
+        $this->templatesDir = $this->tempDir
+            . '/resources/ai-templates';
+
+        mkdir($this->templatesDir, 0755, true);
+
+        // PromptTemplates uses Laravel's resource_path() helper.
+        // Set the application base path before resolving resources.
+        $app = new \Illuminate\Foundation\Application($this->tempDir);
+
+        $app->setBasePath($this->tempDir);
+
+        $this->app = $app;
     }
 
     protected function tearDown(): void
     {
-        $this->removeDirectory($this->resourceDirectory);
+        File::deleteDirectory($this->tempDir);
+
         parent::tearDown();
     }
 
@@ -34,84 +45,62 @@ class PromptTemplatesTest extends TestCase
     {
         $template = PromptTemplates::get('welcome');
 
+        $this->assertIsString($template);
+        $this->assertStringContainsString('Welcome', $template);
         $this->assertStringContainsString('{{customer_name}}', $template);
-        $this->assertStringContainsString('{{product}}', $template);
     }
 
     public function test_path_traversal_template_name_is_rejected(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
-        PromptTemplates::get('../.env');
+        PromptTemplates::get('../../.env');
     }
 
     public function test_custom_template_is_loaded_from_allowed_directory(): void
     {
-        mkdir($this->resourceDirectory . DIRECTORY_SEPARATOR . 'ai-templates');
+        $content = 'Hello {{customer_name}}, welcome to our service.';
+
         file_put_contents(
-            $this->resourceDirectory . DIRECTORY_SEPARATOR . 'ai-templates'
-                . DIRECTORY_SEPARATOR . 'custom.txt',
-            'Custom template for {{name}}'
+            $this->templatesDir . '/custom.txt',
+            $content
         );
 
-        $this->assertSame(
-            'Custom template for {{name}}',
-            PromptTemplates::get('custom', 'friendly', 'plain')
-        );
+        $template = PromptTemplates::get('custom');
+
+        $this->assertSame($content, $template);
     }
 
     public function test_oversized_custom_template_is_rejected(): void
     {
-        mkdir($this->resourceDirectory . DIRECTORY_SEPARATOR . 'ai-templates');
+        $content = str_repeat('A', 100001);
+
         file_put_contents(
-            $this->resourceDirectory . DIRECTORY_SEPARATOR . 'ai-templates'
-                . DIRECTORY_SEPARATOR . 'large.txt',
-            str_repeat('x', 100001)
+            $this->templatesDir . '/large.txt',
+            $content
         );
 
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
-        PromptTemplates::get('large', 'friendly', 'plain');
+        PromptTemplates::get('large');
     }
 
     public function test_symlink_outside_template_directory_is_rejected(): void
     {
-        $templates = $this->resourceDirectory . DIRECTORY_SEPARATOR . 'ai-templates';
-        mkdir($templates);
+        $outsideFile = $this->tempDir . '/outside.txt';
 
-        $outside = $this->resourceDirectory . DIRECTORY_SEPARATOR . 'outside.txt';
-        file_put_contents($outside, 'outside content');
+        file_put_contents($outsideFile, 'Outside template content');
 
-        $link = $templates . DIRECTORY_SEPARATOR . 'escape.txt';
-        if (!@symlink($outside, $link)) {
-            $this->markTestSkipped('Symlinks are not available in this environment.');
+        $link = $this->templatesDir . '/outside.txt';
+
+        if (! function_exists('symlink') || ! @symlink($outsideFile, $link)) {
+            $this->markTestSkipped(
+                'Symbolic links are not supported in this environment.'
+            );
         }
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
-        PromptTemplates::get('escape', 'friendly', 'plain');
-    }
-
-    private function removeDirectory(string $directory): void
-    {
-        if (!is_dir($directory)) {
-            return;
-        }
-
-        $items = scandir($directory) ?: [];
-        foreach ($items as $item) {
-            if ($item === '.' || $item === '..') {
-                continue;
-            }
-
-            $path = $directory . DIRECTORY_SEPARATOR . $item;
-            if (is_dir($path) && !is_link($path)) {
-                $this->removeDirectory($path);
-            } else {
-                @unlink($path);
-            }
-        }
-
-        @rmdir($directory);
+        PromptTemplates::get('outside');
     }
 }

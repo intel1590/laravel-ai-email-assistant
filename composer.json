@@ -54,8 +54,8 @@
     },
     "scripts": {
         "test": "vendor/bin/phpunit",
-        "audit": "composer audit"
-    },
+        "security-audit": "composer audit"
+     },
     "minimum-stability": "stable",
     "prefer-stable": true
 }
