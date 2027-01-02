@@ -1,6 +1,4 @@
-
 <?php
-
 namespace Tests\Unit;
 
 use InvalidArgumentException;
