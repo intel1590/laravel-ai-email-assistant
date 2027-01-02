@@ -6,43 +6,56 @@ return [
     |--------------------------------------------------------------------------
     | Default AI Provider
     |--------------------------------------------------------------------------
-    |
-    | This defines which AI engine will be used by default.
-    | Supported: "openai", "gemini"
-    |
     */
+
     'default' => env('AI_PROVIDER', 'openai'),
 
     /*
     |--------------------------------------------------------------------------
-    | Tone of the Email
+    | Email Tone
     |--------------------------------------------------------------------------
-    |
-    | Defines the writing style of generated emails.
-    | Supported: "friendly", "formal", "marketing"
-    |
     */
+
     'tone' => env('AI_EMAIL_TONE', 'friendly'),
 
     /*
     |--------------------------------------------------------------------------
     | Output Format
     |--------------------------------------------------------------------------
-    |
-    | Choose between plain text or HTML-formatted email output.
-    | Supported: "plain", "html"
-    |
     */
+
     'output' => env('AI_EMAIL_OUTPUT', 'html'),
 
     /*
     |--------------------------------------------------------------------------
-    | AI Providers Configuration
+    | Security Limits
     |--------------------------------------------------------------------------
-    |
-    | Configure API keys and models for each supported AI provider.
-    |
     */
+
+    'security' => [
+
+        'max_template_length' => 100000,
+
+        'max_placeholder_length' => 20000,
+
+        'max_variables' => 50,
+
+        'max_total_variable_length' => 50000,
+
+        'max_prompt_length' => 150000,
+
+        'max_system_prompt_length' => 10000,
+
+        'max_response_length' => 200000,
+
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | AI Providers
+    |--------------------------------------------------------------------------
+    */
+
     'providers' => [
 
         'openai' => [

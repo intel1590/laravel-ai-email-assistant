@@ -5,9 +5,13 @@ on:
   push:
     branches:
       - main
+      - security-hardening
   pull_request:
     branches:
       - main
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -21,14 +25,17 @@ jobs:
           # Laravel 12
           - php: '8.2'
             laravel: '^12.0'
+
           - php: '8.3'
             laravel: '^12.0'
+
           - php: '8.4'
             laravel: '^12.0'
 
           # Laravel 13
           - php: '8.3'
             laravel: '^13.0'
+
           - php: '8.4'
             laravel: '^13.0'
 
@@ -40,7 +47,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, curl, json
+          extensions: mbstring, curl, json, dom, xml
           coverage: none
           tools: composer:v2
 
@@ -66,7 +73,14 @@ jobs:
         run: |
           composer show illuminate/support
           composer show illuminate/http
+          composer show symfony/html-sanitizer
 
       - name: Check PHP syntax
         run: |
-          find src -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
+          find src tests -type f -name "*.php" -print0 | xargs -0 -r -n1 php -l
+
+      - name: Run PHPUnit tests
+        run: composer test
+
+      - name: Audit dependencies
+        run: composer audit --no-interaction

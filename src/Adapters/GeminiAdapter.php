@@ -25,9 +25,10 @@ class GeminiAdapter extends AbstractAIAdapter
     protected function payload(
         string $prompt,
         string $model,
-        float $temperature
+        float $temperature,
+        ?string $systemPrompt = null
     ): array {
-        return [
+        $payload = [
             'contents' => [
                 [
                     'parts' => [
@@ -39,6 +40,16 @@ class GeminiAdapter extends AbstractAIAdapter
                 'temperature' => $temperature,
             ],
         ];
+
+        if ($systemPrompt !== null && trim($systemPrompt) !== '') {
+            $payload['systemInstruction'] = [
+                'parts' => [
+                    ['text' => $systemPrompt],
+                ],
+            ];
+        }
+
+        return $payload;
     }
 
     protected function extractContent($response): mixed

@@ -22,13 +22,26 @@ class OpenAIAdapter extends AbstractAIAdapter
     protected function payload(
         string $prompt,
         string $model,
-        float $temperature
+        float $temperature,
+        ?string $systemPrompt = null
     ): array {
+        $messages = [];
+
+        if ($systemPrompt !== null && trim($systemPrompt) !== '') {
+            $messages[] = [
+                'role' => 'system',
+                'content' => $systemPrompt,
+            ];
+        }
+
+        $messages[] = [
+            'role' => 'user',
+            'content' => $prompt,
+        ];
+
         return [
             'model' => $model,
-            'messages' => [
-                ['role' => 'user', 'content' => $prompt],
-            ],
+            'messages' => $messages,
             'temperature' => $temperature,
         ];
     }

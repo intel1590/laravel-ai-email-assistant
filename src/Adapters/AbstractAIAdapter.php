@@ -11,6 +11,10 @@ use Throwable;
 
 abstract class AbstractAIAdapter implements AIClientInterface
 {
+    private const MAX_PROMPT_LENGTH = 100000;
+    private const MAX_SYSTEM_PROMPT_LENGTH = 10000;
+    private const MAX_RESPONSE_LENGTH = 200000;
+
     abstract protected function provider(): string;
 
     abstract protected function endpoint(string $model): string;
@@ -20,7 +24,8 @@ abstract class AbstractAIAdapter implements AIClientInterface
     abstract protected function payload(
         string $prompt,
         string $model,
-        float $temperature
+        float $temperature,
+        ?string $systemPrompt = null
     ): array;
 
     abstract protected function extractContent($response): mixed;
@@ -48,6 +53,22 @@ abstract class AbstractAIAdapter implements AIClientInterface
 
         if (trim($prompt) === '') {
             throw new RuntimeException('Prompt cannot be empty.');
+        }
+
+        if (strlen($prompt) > self::MAX_PROMPT_LENGTH) {
+            throw new RuntimeException('Prompt exceeds the maximum allowed length.');
+        }
+
+        $systemPrompt = $options['system_prompt'] ?? null;
+
+        if (
+            $systemPrompt !== null &&
+            (
+                !is_string($systemPrompt) ||
+                strlen($systemPrompt) > self::MAX_SYSTEM_PROMPT_LENGTH
+            )
+        ) {
+            throw new RuntimeException('Invalid system prompt.');
         }
 
         $temperature = $options['temperature'] ?? 0.2;
@@ -80,7 +101,8 @@ abstract class AbstractAIAdapter implements AIClientInterface
                     $this->payload(
                         $prompt,
                         $model,
-                        (float) $temperature
+                        (float) $temperature,
+                        $systemPrompt
                     )
                 );
 
@@ -124,7 +146,15 @@ abstract class AbstractAIAdapter implements AIClientInterface
                 );
             }
 
-            return trim($content);
+            $content = trim($content);
+
+            if (strlen($content) > self::MAX_RESPONSE_LENGTH) {
+                throw new RuntimeException(
+                    ucfirst($provider) . ' response exceeds the maximum allowed length.'
+                );
+            }
+
+            return $content;
 
         } catch (ConnectionException $e) {
             Log::warning("{$provider} connection failed.", [
@@ -184,6 +214,8 @@ abstract class AbstractAIAdapter implements AIClientInterface
             $output === 'html' ? 'HTML' : 'plain text'
         );
 
-        return $this->generate($systemPrompt . "\n\n" . $prompt);
+        return $this->generate($prompt, [
+            'system_prompt' => $systemPrompt,
+        ]);
     }
 }
