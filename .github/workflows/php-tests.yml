@@ -76,22 +76,19 @@ jobs:
           echo "Composer version:"
           composer --version
 
-          echo "Installed packages:"
-          composer show --installed
+          echo "Laravel framework:"
+          composer show laravel/framework
 
-          echo "Checking Illuminate Support:"
-          composer show illuminate/support --installed
+          echo "Symfony HTML Sanitizer:"
+          composer show symfony/html-sanitizer
 
-          echo "Checking Illuminate HTTP:"
-          composer show illuminate/http --installed
+          echo "PHPUnit:"
+          composer show phpunit/phpunit
 
-          echo "Checking Symfony HTML Sanitizer:"
-          composer show symfony/html-sanitizer --installed
+          echo "Orchestra Testbench:"
+          composer show orchestra/testbench
 
-          echo "Checking PHPUnit:"
-          composer show phpunit/phpunit --installed
-
-          echo "Checking PHP platform requirements:"
+          echo "PHP platform requirements:"
           composer check-platform-reqs
 
       - name: Check PHP syntax
